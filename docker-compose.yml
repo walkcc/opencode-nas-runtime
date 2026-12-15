@@ -2,10 +2,9 @@ services:
   opencode:
     image: ${OPENCODE_IMAGE:-ghcr.io/walkcc/opencode-nas-runtime:latest}
     container_name: opencode-nas
-    ports:
-      # Local-only access for diagnostics/admin. Remote access is handled
-      # by OpenCode's own remote-control tunnel, not a VPN sidecar.
-      - "127.0.0.1:4096:4096"
+    # OpenCode's native OpenTunnel handles remote access. No VPN sidecar,
+    # published host ports, or direct LAN/public exposure.
+    entrypoint: ["/usr/local/bin/opencode-start-service"]
     environment:
       OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?Set OPENCODE_PASSWORD in .env}
       GIT_CONFIG_GLOBAL: /home/opencode/.config/git/config
@@ -21,7 +20,6 @@ services:
     working_dir: /workspace
     init: true
     restart: unless-stopped
-    # No Tailscale/WireGuard sidecar and no LAN/public port exposure.
 
 volumes:
   opencode-config:
