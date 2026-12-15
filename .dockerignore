@@ -1,0 +1,7 @@
+.git
+.github
+workspace
+ssh
+git-config
+.env
+*.log
