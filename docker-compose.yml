@@ -1,0 +1,52 @@
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    container_name: opencode-tailscale
+    hostname: ${TS_HOSTNAME:-opencode-nas}
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "true"
+      TS_EXTRA_ARGS: ${TS_EXTRA_ARGS:---accept-routes}
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    restart: unless-stopped
+
+  opencode:
+    image: ${OPENCODE_IMAGE:-ghcr.io/walkcc/opencode-nas-runtime:latest}
+    container_name: opencode-nas
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    environment:
+      OPENCODE_PASSWORD: ${OPENCODE_PASSWORD:?Set OPENCODE_PASSWORD in .env}
+      # Optional provider credentials can be added via a secret manager.
+      # OPENAI_API_KEY: ${OPENAI_API_KEY}
+      GIT_CONFIG_GLOBAL: /home/opencode/.config/git/config
+    volumes:
+      - ./workspace:/workspace
+      - opencode-config:/home/opencode/.config/opencode
+      - gh-config:/home/opencode/.config/gh
+      - opencode-data:/home/opencode/.local/share/opencode
+      - opencode-state:/home/opencode/.local/state/opencode
+      - opencode-cache:/home/opencode/.cache
+      - ./git-config:/home/opencode/.config/git
+      - ./ssh:/home/opencode/.ssh:ro
+    working_dir: /workspace
+    init: true
+    restart: unless-stopped
+    # No published host port: access via the Tailscale IP/MagicDNS only.
+
+volumes:
+  tailscale-state:
+  opencode-config:
+  gh-config:
+  opencode-data:
+  opencode-state:
+  opencode-cache:
