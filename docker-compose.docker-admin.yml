@@ -1,0 +1,8 @@
+# OPTIONAL and high-risk:
+# Docker socket access is effectively host-root access. Enable only when necessary.
+services:
+  opencode:
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-999}"
