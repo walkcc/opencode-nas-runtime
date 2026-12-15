@@ -11,14 +11,14 @@ An AMD64-focused custom runtime based on the official OpenCode v2 container. It 
 
 The image does not include a Docker daemon. Docker administration is an optional high-risk socket mount described below.
 
-## Architecture
+## Remote access architecture
 
-- OpenCode runs in server mode on port `4096`.
-- A Tailscale sidecar shares its network namespace.
-- No host port is published. Access it from an authenticated tailnet device at `http://opencode-nas:4096` or the Tailscale IP.
-- OpenCode HTTP Basic Auth username is `opencode`; set the password with `OPENCODE_PASSWORD`.
-- Named volumes persist OpenCode config, sessions, state, and cache.
-- Workspace, Git config, and SSH config are bind-mounted.
+- OpenCode runs its background service inside the container, bound to loopback on port `4096`.
+- Remote access uses OpenCode's native OpenTunnel feature (`opencode pair --remote`).
+- No Tailscale/WireGuard sidecar is installed.
+- No host ports are published; the service is not directly exposed to the LAN or public Internet.
+- Keep the OpenCode service password enabled. The username is `opencode`.
+- Native remote pairing requires an OpenCode 2.x build that supports OpenTunnel. The workflow resolves the latest stable 2.x release by default.
 
 ## Deploy on NAS
 
@@ -30,10 +30,7 @@ chmod 600 .env
 chmod 700 ssh
 ```
 
-Edit `.env` and set:
-- `TS_AUTHKEY`: a Tailscale auth key.
-- `OPENCODE_PASSWORD`: a long random password.
-- `TS_HOSTNAME`: the device name shown in your tailnet.
+Edit `.env` and set a long random `OPENCODE_PASSWORD`.
 
 Place SSH private keys in `./ssh/` and apply restrictive permissions. Keep `known_hosts` in the same directory. Never commit this directory.
 
@@ -45,11 +42,18 @@ docker compose up -d
 docker compose logs -f opencode
 ```
 
-Open `http://opencode-nas:4096` from a device connected to the same tailnet. If MagicDNS is unavailable, use the Tailscale IP.
-
-Health check:
+Enable OpenCode's native remote tunnel once:
 
 ```sh
+docker compose exec opencode opencode pair --remote --yes
+```
+
+OpenCode will print a pairing link/QR code. Pair your mobile client using that link. The tunnel is managed by OpenCode; do not configure Tailscale or publish port 4096 for remote access.
+
+To inspect the service:
+
+```sh
+docker compose exec opencode opencode service status
 docker compose exec opencode /usr/local/bin/opencode-healthcheck
 ```
 
@@ -58,6 +62,8 @@ Tool verification:
 ```sh
 docker compose exec opencode /usr/local/bin/opencode-check-tools
 ```
+
+If the container is recreated, the OpenCode config and state volumes are retained. If the remote tunnel is no longer active, run the pairing command again and follow the CLI prompts.
 
 ## Optional Docker administration
 
@@ -90,9 +96,8 @@ The first GHCR package may be private by default. After the first publish, open 
 ## Security notes
 
 - Never commit `.env`, SSH keys, Git credentials, provider API keys, or personal network details.
-- Do not expose port 4096 to the public Internet.
-- Tailscale access remains governed by your tailnet ACL/grants.
-- `tcpdump`, raw ICMP, and some network operations require capabilities. The Tailscale sidecar receives `NET_RAW`; the OpenCode container is not privileged.
+- OpenTunnel creates an Internet-reachable endpoint. Keep authentication enabled and never share pairing links.
+- Do not publish port 4096 on the router or NAS firewall.
 - Access to remote routers and NAS hosts should use dedicated SSH accounts with narrowly scoped sudo rules where possible.
 - Review OpenCode's permission policy before allowing unattended shell execution.
 
