@@ -1,0 +1,5 @@
+.env
+workspace/
+ssh/
+git-config/config
+*.log
