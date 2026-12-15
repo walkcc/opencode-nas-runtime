@@ -36,13 +36,14 @@ ENV HOME=/home/opencode \
 
 COPY scripts/healthcheck.sh /usr/local/bin/opencode-healthcheck
 COPY scripts/check-tools.sh /usr/local/bin/opencode-check-tools
-RUN chmod 755 /usr/local/bin/opencode-healthcheck /usr/local/bin/opencode-check-tools
+COPY scripts/start-service.sh /usr/local/bin/opencode-start-service
+RUN chmod 755 /usr/local/bin/opencode-healthcheck /usr/local/bin/opencode-check-tools /usr/local/bin/opencode-start-service
 
 WORKDIR /workspace
 USER opencode
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD ["/usr/local/bin/opencode-healthcheck"]
 
-# The upstream image entrypoint is `opencode`.
-CMD ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
+ENTRYPOINT ["opencode"]
+CMD ["serve", "--hostname", "127.0.0.1", "--port", "4096"]
